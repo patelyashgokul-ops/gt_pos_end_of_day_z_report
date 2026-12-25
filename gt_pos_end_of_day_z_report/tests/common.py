@@ -17,7 +17,7 @@ class ZCommon(TestPoSCommon):
         cls.config = cls.basic_config
         cls.store = cls.Store.create(dict(name='Z store', pos_config_ids=[Command.set(cls.config.ids)]))
 
-    def user(self, manager=False, company=None):
+    def make_user(self, manager=False, company=None):
         company = company or self.env.company
         role = 'manager' if manager else 'user'
         return new_test_user(self.env, login='z_' + role, groups='point_of_sale.group_pos_' + role,

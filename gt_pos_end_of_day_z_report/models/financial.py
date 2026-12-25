@@ -1,6 +1,5 @@
 from collections import Counter, defaultdict
 
-from odoo import _
 from odoo.exceptions import UserError, ValidationError
 
 
@@ -28,9 +27,9 @@ def tax_breakdown(order, currency, evidence):
     delta = currency.round(order.amount_tax - sum(row[3] for row in rows))
     if unavailable or delta:
         if unavailable or abs(delta) > currency.rounding:
-            rows = [(False, _('Unallocated historical tax'), 0, order.amount_tax)]
+            rows = [(False, order.env._('Unallocated historical tax'), 0, order.amount_tax)]
         else:
-            rows.append((False, _('Tax rounding difference'), 0, delta))
+            rows.append((False, order.env._('Tax rounding difference'), 0, delta))
     return rows, bool(unavailable or delta)
 
 
@@ -66,7 +65,7 @@ def cashier(order):
     person = order.employee_id if 'employee_id' in order._fields else False
     person = person or order.user_id
     if not person:
-        return 'unknown', _('Unknown Cashier')
+        return 'unknown', order.env._('Unknown Cashier')
     return f'{person._name}:{person.id}', person.name
 
 
@@ -75,7 +74,7 @@ def tenders(order, payments, evidence):
     for payment in order.payment_ids.sorted('id'):
         method = payment.payment_method_id
         if payment.foreign_currency_id and payment.foreign_currency_id != order.currency_id:
-            raise ValidationError(_('Foreign currency payments are unsupported.'))
+            raise ValidationError(order.env._('Foreign currency payments are unsupported.'))
         row = payments.setdefault(method.id, dict(
             payment_method_id=method.id, payment_method_name_snapshot=method.name,
             method_type=method.type, incoming_amount=0, outgoing_amount=0, net_amount=0, payment_count=0))

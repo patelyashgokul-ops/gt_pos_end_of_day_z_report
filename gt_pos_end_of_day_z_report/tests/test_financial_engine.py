@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-from odoo import Command
 from odoo.tests import tagged
 
 from .common import ZCommon
@@ -88,7 +87,7 @@ class TestFinance(ZCommon):
 
     def test_26_cashiers(self):
         self.order()
-        self.order(user_id=self.user().id)
+        self.order(user_id=self.make_user().id)
         self.assertEqual(len(self.generate().cashier_line_ids), 2)
 
     def test_27_unknown(self):
