@@ -1,0 +1,7 @@
+id,name,model_id,group_id/id,operation,domain
+access_gt_pos_z_store,gt.pos.z.store,gt.pos.z.store,point_of_sale.group_pos_manager,crud,
+access_gt_pos_z_report,gt.pos.z.report,gt.pos.z.report,point_of_sale.group_pos_manager,r,
+access_gt_pos_z_payment_line,gt.pos.z.payment.line,gt.pos.z.payment.line,point_of_sale.group_pos_manager,r,
+access_gt_pos_z_cashier_line,gt.pos.z.cashier.line,gt.pos.z.cashier.line,point_of_sale.group_pos_manager,r,
+access_gt_pos_z_tax_line,gt.pos.z.tax.line,gt.pos.z.tax.line,point_of_sale.group_pos_manager,r,
+access_gt_pos_z_session_line,gt.pos.z.session.line,gt.pos.z.session.line,point_of_sale.group_pos_manager,r,

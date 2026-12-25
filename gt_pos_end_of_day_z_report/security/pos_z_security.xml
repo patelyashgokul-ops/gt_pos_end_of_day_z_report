@@ -1,0 +1,38 @@
+<odoo>
+    <record id="company_gt_pos_z_store" model="ir.access">
+        <field name="name">gt.pos.z.store company restriction</field>
+        <field name="model_id" ref="model_gt_pos_z_store"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="company_gt_pos_z_report" model="ir.access">
+        <field name="name">gt.pos.z.report company restriction</field>
+        <field name="model_id" ref="model_gt_pos_z_report"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="company_gt_pos_z_payment_line" model="ir.access">
+        <field name="name">gt.pos.z.payment.line company restriction</field>
+        <field name="model_id" ref="model_gt_pos_z_payment_line"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="company_gt_pos_z_cashier_line" model="ir.access">
+        <field name="name">gt.pos.z.cashier.line company restriction</field>
+        <field name="model_id" ref="model_gt_pos_z_cashier_line"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="company_gt_pos_z_tax_line" model="ir.access">
+        <field name="name">gt.pos.z.tax.line company restriction</field>
+        <field name="model_id" ref="model_gt_pos_z_tax_line"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="company_gt_pos_z_session_line" model="ir.access">
+        <field name="name">gt.pos.z.session.line company restriction</field>
+        <field name="model_id" ref="model_gt_pos_z_session_line"/>
+        <field name="operation">crud</field>
+        <field name="domain">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

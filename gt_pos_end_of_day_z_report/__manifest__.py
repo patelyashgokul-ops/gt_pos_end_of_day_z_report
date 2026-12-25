@@ -1,0 +1,15 @@
+{
+    'name': 'POS End-of-Day Z Report',
+    'version': '20.0.1.0.0',
+    'category': 'Point of Sale',
+    'summary': 'Consolidate POS sales and cash reconciliation by store business day',
+    'author': 'Golok Technology',
+    'support': 'patelyash.gokul@gmail.com',
+    'license': 'OPL-1',
+    'price': 19.0,
+    'currency': 'USD',
+    'depends': ['point_of_sale'],
+    'data': ['security/ir.access.csv', 'security/pos_z_security.xml'],
+    'installable': True,
+    'application': True,
+}
