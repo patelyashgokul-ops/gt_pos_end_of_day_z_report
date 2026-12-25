@@ -43,6 +43,11 @@ class PosZStore(models.Model):
                 raise ValidationError(_('Cutoff must be between 0 and 1439 minutes.'))
             configs = store.pos_config_ids
             configs.check_access('read')
+            # Record rules may hide one register from an otherwise visible store.
+            # Count only links of the authorized store, never read hidden records.
+            self.env.cr.execute('SELECT count(*) FROM gt_z_store_config_rel WHERE store_id=%s', [store.id])
+            if self.env.cr.fetchone()[0] != len(configs):
+                raise AccessError(_('All store registers must be accessible.'))
             if not configs or any(c.company_id != store.company_id for c in configs):
                 raise ValidationError(_('Select registers from the store company.'))
             if any(c.currency_id != store.currency_id for c in configs):
@@ -52,11 +57,21 @@ class PosZStore(models.Model):
         if not self.frozen:
             super().write({'frozen': True})
 
+    @api.model
+    def _validate_input(self, vals):
+        minutes = vals.get('business_day_cutoff', 0)
+        if type(minutes) is not int or not 0 <= minutes < 1440:
+            raise ValidationError(_('Cutoff must be a whole number from 0 to 1439.'))
+        for command in vals.get('pos_config_ids') or []:
+            if command[0] not in (fields.Command.SET, fields.Command.LINK,
+                                  fields.Command.UNLINK, fields.Command.CLEAR):
+                raise ValidationError(_('Link existing registers only.'))
+
     def _check_members(self, commands):
         # ORM relation inserts use ON CONFLICT DO NOTHING. Check the actual
         # persisted links so a conflicting subset cannot silently disappear.
         expected = set()
-        for cmd in commands:
+        for cmd in commands or []:
             if cmd[0] == fields.Command.SET:
                 expected = set(cmd[2])
             elif cmd[0] == fields.Command.LINK:
@@ -65,14 +80,14 @@ class PosZStore(models.Model):
                 expected.discard(cmd[1])
             elif cmd[0] == fields.Command.CLEAR:
                 expected.clear()
-            else:
-                raise ValidationError(_('Link existing registers only.'))
         self.invalidate_recordset(['pos_config_ids'])
         if not self.pos_config_ids or not expected.issubset(self.pos_config_ids.ids):
             raise ValidationError(_('A register is already reserved by another store.'))
 
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list:
+            self._validate_input(vals)
         with self.env.cr.savepoint():
             stores = super().create([dict(vals, frozen=False) for vals in vals_list])
             for store, vals in zip(stores, vals_list):
@@ -82,6 +97,7 @@ class PosZStore(models.Model):
 
     def write(self, vals):
         self.check_access('write')
+        self._validate_input(vals)
         if 'frozen' in vals:
             raise AccessError(_('Store history locks are managed by the report service.'))
         if vals.keys() & {'company_id', 'currency_id', 'pos_config_ids', 'timezone', 'business_day_cutoff'}:
