@@ -1,6 +1,6 @@
 from collections import Counter, defaultdict
 
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 
 def tax_breakdown(order, currency, evidence):
@@ -18,6 +18,8 @@ def tax_breakdown(order, currency, evidence):
                     record = item['tax']
                     rows.append((record.id, record.name, sign * item['base_amount_currency'],
                                  sign * item['tax_amount_currency']))
+    except AccessError:
+        raise
     except UserError:
         rows = []
         unavailable = True
@@ -117,7 +119,9 @@ def aggregate_orders(orders, currency, totals, evidence):
         period['amount'] += order.amount_total
         paid = tenders(order, payments, evidence)
         rounded = order._get_rounded_amount(order.amount_total)
-        evidence.append(rounded)
+        method = order.config_id.rounding_method
+        evidence.append((rounded, order.config_id.cash_rounding, order.config_id.only_round_cash_method,
+                         method.id, method.rounding, method.rounding_method))
         totals['rounding_adjustment'] += rounded - order.amount_total
         totals['payment_total'] += paid
         totals['payment_reconciliation_difference'] += paid - rounded
@@ -158,7 +162,7 @@ def session_rows(sessions, periods, start, end, evidence):
                 row['opening_cash'] = info['opening']
             if info.get('expected') is not None:
                 row['expected_closing_cash'] = info['expected']
-            if (session.bank_statement_id and info.get('counted') is not None
+            if (session.bank_statement_id and type(info.get('counted')) in (float, int)
                     and info.get('expected') is not None and info.get('opening') is not None
                     and session.currency_id.is_zero(info['counted'] - session.closing_balance)):
                 row.update(cash_status='counted', cash_count_available=True,

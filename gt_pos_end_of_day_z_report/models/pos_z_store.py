@@ -46,7 +46,10 @@ class PosZStore(models.Model):
             # Record rules may hide one register from an otherwise visible store.
             # Count only links of the authorized store, never read hidden records.
             self.env.cr.execute('SELECT count(*) FROM gt_z_store_config_rel WHERE store_id=%s', [store.id])
-            if self.env.cr.fetchone()[0] != len(configs):
+            persisted = self.env.cr.fetchone()[0]
+            if persisted < len(configs):
+                raise ValidationError(_('A register is already reserved by another store.'))
+            if persisted > len(configs):
                 raise AccessError(_('All store registers must be accessible.'))
             if not configs or any(c.company_id != store.company_id for c in configs):
                 raise ValidationError(_('Select registers from the store company.'))

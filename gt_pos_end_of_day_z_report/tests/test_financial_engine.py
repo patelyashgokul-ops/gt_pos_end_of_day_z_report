@@ -188,7 +188,7 @@ class TestFinance(ZCommon):
     def test_employee_or_user(self):
         if 'employee_id' in self.env['pos.order']._fields:
             for _ in range(2):
-                employee = self.env['hr.employee'].create({'name': 'Same name'})
+                employee = self.env['hr.employee'].sudo().create({'name': 'Same name', 'company_id': self.env.company.id})
                 self.order(employee_id=employee.id)
             identities = self.generate().cashier_line_ids.mapped('cashier_identity')
             self.assertEqual(len(set(identities)), 2)
@@ -203,3 +203,14 @@ class TestFinance(ZCommon):
         self.order(self.line(30), when=end)
         self.assertEqual(self.generate().net_sales_included, 20)
         self.assertEqual(self.generate(self.day + timedelta(days=1)).net_sales_included, 30)
+
+    def test_two_registers(self):
+        second = self.env['pos.config'].create({'name': 'Second register', 'journal_id': self.invoice_journal.id})
+        second.payment_method_ids = self.bank_pm1
+        self.store.pos_config_ids = self.config | second
+        self.order()
+        self.config = second
+        self.order(self.line(50), payments=[(self.bank_pm1, 50, False)])
+        r = self.generate()
+        self.assertEqual(len(r.source_pos_config_ids), 2)
+        self.assertEqual((r.source_session_count, r.net_sales_included, r.payment_total), (2, 150, 150))
