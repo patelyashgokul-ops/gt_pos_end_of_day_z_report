@@ -158,3 +158,48 @@ class TestFinance(ZCommon):
     def test_43_same(self):
         self.order()
         self.assertEqual(self.snapshot()['source_fingerprint'], self.generate().source_fingerprint)
+
+    def test_tax_groups_fixed_and_zero(self):
+        zero = self.env['account.tax'].create({'name': 'Z zero', 'amount': 0})
+        self.order(self.line(110, tax=self.taxes['tax_group_7_10']),
+                   self.line(10, tax=self.taxes['tax_fixed006']), self.line(20, tax=zero))
+        r = self.generate()
+        self.assertEqual(len(r.tax_line_ids), 4)
+        self.assertAlmostEqual(sum(r.tax_line_ids.mapped('tax_amount')), r.tax_amount)
+        self.assertIn(zero, r.tax_line_ids.tax_id)
+
+    def test_unreconstructable_tax(self):
+        order = self.order(self.line(tax=self.taxes['tax7']))
+        order.amount_tax = 9
+        r = self.generate()
+        self.assertTrue(r.has_reconciliation_warnings)
+        self.assertFalse(r.tax_line_ids.tax_id)
+        self.assertEqual(r.tax_line_ids.tax_amount, 9)
+
+    def test_customer_account(self):
+        self.order(payments=[(self.pay_later_pm, 100, False)])
+        self.assertEqual(self.generate().payment_line_ids.method_type, 'pay_later')
+
+    def test_non_cash_session(self):
+        self.config.payment_method_ids = self.bank_pm1
+        self.open()
+        self.assertEqual(self.generate().session_line_ids.cash_status, 'na')
+
+    def test_employee_or_user(self):
+        if 'employee_id' in self.env['pos.order']._fields:
+            for _ in range(2):
+                employee = self.env['hr.employee'].create({'name': 'Same name'})
+                self.order(employee_id=employee.id)
+            identities = self.generate().cashier_line_ids.mapped('cashier_identity')
+            self.assertEqual(len(set(identities)), 2)
+            self.assertTrue(all(i.startswith('hr.employee:') for i in identities))
+        else:
+            self.order()
+            self.assertEqual(self.generate().cashier_line_ids.cashier_identity, f'res.users:{self.env.uid}')
+
+    def test_half_open_search(self):
+        start, end = self.store._period(self.day)
+        self.order(self.line(20), when=start)
+        self.order(self.line(30), when=end)
+        self.assertEqual(self.generate().net_sales_included, 20)
+        self.assertEqual(self.generate(self.day + timedelta(days=1)).net_sales_included, 30)
