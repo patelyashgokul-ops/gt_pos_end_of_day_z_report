@@ -13,6 +13,7 @@ class PosZStore(models.Model):
 
     name = fields.Char(required=True)
     active = fields.Boolean(default=True)
+    frozen = fields.Boolean(readonly=True, copy=False)
     company_id = fields.Many2one('res.company', required=True, default=lambda s: s.env.company)
     currency_id = fields.Many2one('res.currency', required=True, default=lambda s: s.env.company.currency_id)
     pos_config_ids = fields.Many2many(
@@ -47,12 +48,52 @@ class PosZStore(models.Model):
             if any(c.currency_id != store.currency_id for c in configs):
                 raise ValidationError(_('All registers must use the reporting currency.'))
 
+    def _freeze(self):
+        if not self.frozen:
+            super().write({'frozen': True})
+
+    def _check_members(self, commands):
+        # ORM relation inserts use ON CONFLICT DO NOTHING. Check the actual
+        # persisted links so a conflicting subset cannot silently disappear.
+        expected = set()
+        for cmd in commands:
+            if cmd[0] == fields.Command.SET:
+                expected = set(cmd[2])
+            elif cmd[0] == fields.Command.LINK:
+                expected.add(cmd[1])
+            elif cmd[0] == fields.Command.UNLINK:
+                expected.discard(cmd[1])
+            elif cmd[0] == fields.Command.CLEAR:
+                expected.clear()
+            else:
+                raise ValidationError(_('Link existing registers only.'))
+        self.invalidate_recordset(['pos_config_ids'])
+        if not self.pos_config_ids or not expected.issubset(self.pos_config_ids.ids):
+            raise ValidationError(_('A register is already reserved by another store.'))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        with self.env.cr.savepoint():
+            stores = super().create([dict(vals, frozen=False) for vals in vals_list])
+            for store, vals in zip(stores, vals_list):
+                store._check_members(vals.get('pos_config_ids', []))
+            stores._validate_scope()
+            return stores
+
     def write(self, vals):
         self.check_access('write')
+        if 'frozen' in vals:
+            raise AccessError(_('Store history locks are managed by the report service.'))
         if vals.keys() & {'company_id', 'currency_id', 'pos_config_ids', 'timezone', 'business_day_cutoff'}:
             self.lock_for_update()
-            if self.env['gt.pos.z.report'].search_count([('store_id', 'in', self.ids)], limit=1):
+            if any(self.mapped('frozen')):
                 raise ValidationError(_('Store settings are locked after the first report.'))
+        if 'pos_config_ids' in vals:
+            with self.env.cr.savepoint():
+                result = super().write(vals)
+                for store in self:
+                    store._check_members(vals['pos_config_ids'])
+                return result
         return super().write(vals)
 
     def _local(self, utc):
