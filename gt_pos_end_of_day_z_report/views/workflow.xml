@@ -5,4 +5,343 @@
         <field name="company_id" eval="False"/>
         <field name="padding">5</field>
     </record>
+
+    <record id="z_stores_view" model="ir.ui.view">
+        <field name="name">gt.pos.z.stores</field>
+        <field name="model">gt.pos.z.store</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="pos_config_ids" widget="many2many_tags"/>
+                <field name="timezone"/>
+                <field name="cutoff_hours" widget="float_time"/>
+                <field name="currency_id"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+    <record id="z_store_view" model="ir.ui.view">
+        <field name="name">gt.pos.z.store</field>
+        <field name="model">gt.pos.z.store</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <field name="frozen" invisible="1"/>
+                <div class="alert alert-info" role="alert">A business day may continue after midnight. Transactions before the configured cutoff belong to the previous business day. The first report locks register selection, company, currency, timezone and cutoff, even if discarded.</div>
+                <group>
+                    <group string="Store Information">
+                        <field name="name"/>
+                        <field name="company_id" readonly="frozen"/>
+                        <field name="currency_id" readonly="frozen"/>
+                        <field name="active" widget="boolean_toggle"/>
+                    </group>
+                    <group string="Business Day Settings">
+                        <field name="timezone" placeholder="Asia/Kolkata" readonly="frozen"/>
+                        <field name="cutoff_hours" widget="float_time" readonly="frozen"/>
+                    </group>
+                </group>
+                <group string="Point of Sale Counters">
+                    <field name="pos_config_ids" widget="many2many_tags" readonly="frozen" options="{'no_create': True}" domain="[('company_id','=',company_id)]"/>
+                </group>
+                <group string="Configuration history"><field name="audit_log" nolabel="1"/></group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="z_stores" model="ir.actions.act_window">
+        <field name="name">Z Report Stores</field>
+        <field name="res_model">gt.pos.z.store</field>
+        <field name="view_mode">list,form</field>
+        
+    </record>
+    <record id="z_generate_view" model="ir.ui.view">
+        <field name="name">gt.pos.z.generate</field>
+        <field name="model">gt.pos.z.generate.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="company_id"/>
+                    <field name="store_id" domain="[('active','=',True),('company_id','=',company_id)]" options="{'no_create':True}"/>
+                    <field name="business_date"/>
+                <field name="timezone"/>
+                    <field name="cutoff" widget="float_time"/>
+                    <field name="local_period"/>
+                <field name="currency_id"/>
+                </group>
+                <footer><button name="action_generate" type="object" string="Generate or Open" class="btn-primary"/><button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+    <record id="z_generate" model="ir.actions.act_window">
+        <field name="name">Generate Z Report</field>
+        <field name="res_model">gt.pos.z.generate.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="z_revision_view" model="ir.ui.view">
+        <field name="name">gt.pos.z.revision</field>
+        <field name="model">gt.pos.z.review.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="report_id" readonly="1" force_save="1"/>
+                    <field name="note" string="Revision reason"/>
+                </group>
+                <p>Explain the correction or why an identical reissue is needed.</p>
+                <footer><button name="action_revision" type="object" string="Create Revision" class="btn-primary"/><button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+    <record id="z_revision" model="ir.actions.act_window">
+        <field name="name">Create Revision</field>
+        <field name="res_model">gt.pos.z.review.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field><field name="view_id" ref="z_revision_view"/>
+    </record>
+    <record id="z_acknowledge_view" model="ir.ui.view">
+        <field name="name">gt.pos.z.acknowledge</field>
+        <field name="model">gt.pos.z.review.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="report_id" readonly="1" force_save="1"/>
+                    <field name="note" string="Review note"/>
+                </group>
+                <p>Confirm all session differences. No accounting entries will be created.</p>
+                <footer><button name="action_acknowledge" type="object" string="Acknowledge Cash Differences" class="btn-primary"/><button string="Cancel" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+    <record id="z_acknowledge" model="ir.actions.act_window">
+        <field name="name">Acknowledge Cash Differences</field>
+        <field name="res_model">gt.pos.z.review.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field><field name="view_id" ref="z_acknowledge_view"/>
+    </record>
+    <record id="z_list_view" model="ir.ui.view">
+        <field name="name">gt.pos.z.list</field>
+        <field name="model">gt.pos.z.report</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-muted="state == 'superseded'">
+                <header><button name="%(z_generate)d" type="action" display="always" string="Generate Z Report" class="btn-primary"/></header>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="name" string="Reference"/>
+                <field name="business_date"/>
+                <field name="store_label" string="Store"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="revision_number" string="Rev."/>
+                <field name="net_sales_included" string="Net incl. tax"/>
+                <field name="refund_amount_included" string="Refunds"/>
+                <field name="payment_total" string="Payments"/>
+                <field name="has_shortage" column_invisible="True"/>
+                <field name="has_excess" column_invisible="True"/>
+                <field name="cash_summary" decoration-danger="has_shortage" decoration-success="has_excess and not has_shortage"/>
+                <field name="source_session_count" optional="show" string="Sessions"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'finalized'" decoration-muted="state == 'superseded'"/>
+                <field name="finalized_by" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="z_search_view" model="ir.ui.view">
+        <field name="name">gt.pos.z.search</field>
+        <field name="model">gt.pos.z.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="store_id"/>
+                <field name="business_date"/>
+                <field name="company_id"/>
+                <field name="finalized_by"/>
+                <filter name="current" string="Current Reports" domain="[('state','!=','superseded')]"/>
+                <filter name="draft" string="Draft Reports" domain="[('state','=','draft')]"/>
+                <filter name="finalized" string="Finalized Reports" domain="[('state','=','finalized')]"/>
+                <filter name="superseded" string="Superseded Reports" domain="[('state','=','superseded')]"/>
+                <separator/>
+                <filter name="short" string="Cash Shortage" domain="[('has_shortage','=',True)]"/>
+                <filter name="over" string="Cash Excess" domain="[('has_excess','=',True)]"/>
+                <separator/>
+                <filter name="warnings" string="Reports with Warnings" domain="[('has_reconciliation_warnings','=',True)]"/>
+                <separator/>
+                <filter name="day" string="Business Date" date="business_date"/>
+                <group>
+                    <filter name="group_store_id" string="Store" context="{'group_by':'store_id'}"/>
+                    <filter name="group_business_date" string="Business Date" context="{'group_by':'business_date:day'}"/>
+                    <filter name="group_company_id" string="Company" context="{'group_by':'company_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by':'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="z_form_view" model="ir.ui.view">
+        <field name="name">gt.pos.z.form</field>
+        <field name="model">gt.pos.z.report</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0" duplicate="0">
+                <header>
+                    <button name="action_refresh" type="object" string="Refresh Report" invisible="state != 'draft'"/>
+                    <button name="%(z_acknowledge)d" context="{'default_report_id': id}" type="action" string="Acknowledge Cash Differences" invisible="state != 'draft' or acknowledged_by or not (has_shortage or has_excess)"/>
+                    <button name="action_finalize" type="object" string="Finalize Z Report" class="btn-primary" confirm="Finalize this reviewed snapshot?" invisible="state != 'draft'"/>
+                    <button name="action_print" type="object" string="Print Z Report"/>
+                    <button name="%(z_revision)d" type="action" context="{'default_report_id': id}" string="Create Revision" invisible="state != 'finalized' or replacement_ids"/>
+                    <button name="action_discard" type="object" string="Discard Draft" confirm="Permanently discard this draft and its lines?" invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button type="object" name="action_orders" class="oe_stat_button" icon="fa-shopping-cart"><field name="source_order_count" widget="statinfo" string="Live Orders"/></button>
+                        <button type="object" name="action_sessions" class="oe_stat_button" icon="fa-clock-o"><field name="source_session_count" widget="statinfo" string="Live Sessions"/></button>
+                        <button type="object" name="action_history" class="oe_stat_button" icon="fa-history" string="Revisions"/>
+                    </div>
+                    <h1><field name="name"/></h1>
+                    <div role="alert" class="alert alert-warning" invisible="not active_day">Business day in progress. Finalization is unavailable.</div>
+                    <div role="alert" class="alert alert-danger" invisible="not blockers"><field name="blockers"/></div>
+                    <div role="alert" class="alert alert-info" invisible="not notices"><field name="notices"/></div>
+                    <div role="alert" class="alert alert-warning" invisible="not (has_shortage or has_excess)">Net counted difference <strong><field name="cash_difference"/></strong> · Review each affected session below.</div>
+                    <group>
+                        <group string="Snapshot">
+                            <field name="business_date"/>
+                <field name="store_label"/>
+                <field name="company_id"/>
+                <field name="currency_id"/>
+                <field name="revision_number"/>
+                            <field name="previous_report_id" invisible="not previous_report_id"/>
+                            <field name="replacement_ids" widget="many2many_tags" string="Replacement" invisible="not replacement_ids"/>
+                            <field name="revision_reason" invisible="not revision_reason"/>
+                        </group>
+                        <group string="Store time">
+                            <field name="timezone_snapshot" string="Timezone"/>
+                <field name="cutoff_label"/>
+                <field name="local_start"/>
+                <field name="local_end"/>
+                        </group>
+                    </group>
+                    <separator string="Sales after discounts · Net sales = sales less refunds"/>
+                    <group><group><field name="sales_amount_excluded" string="Sales excl. tax"/>
+                <field name="sales_amount_included" string="Sales incl. tax"/>
+                <field name="refund_amount_excluded" string="Refunds excl. tax"/>
+                <field name="refund_amount_included" string="Refunds incl. tax"/>
+                <field name="net_sales_excluded" string="Net sales excl. tax"/>
+                <field name="net_sales_included" string="Net sales incl. tax"/></group><group><field name="discount_amount" string="Discounts incl. tax"/>
+                <field name="tax_amount" string="Tax"/>
+                <field name="rounding_adjustment" string="Payment rounding"/>
+                <field name="payment_total" string="Total payments"/>
+                <field name="payment_reconciliation_difference" string="Payment difference"/>
+                <field name="cash_summary" string="Counted cash variance"/></group></group>
+                    <p class="text-muted">Live records may differ from this snapshot. Cash is assigned only on closing day. A dash means no verified count.</p>
+                    <notebook>
+                    <page string="Sessions" name="detail_0">
+                        
+                        <field name="session_line_ids" readonly="1">
+                            <list create="0" delete="0" edit="0">
+                                <field name="currency_id" column_invisible="True"/>
+                                
+                                <field name="session_name_snapshot" string="Session"/>
+                <field name="pos_name_snapshot" string="Counter"/>
+                <field name="session_state_snapshot" string="Status"/>
+                <field name="start_local" string="Start"/>
+                <field name="end_local" string="End"/>
+                <field name="period_order_count" string="Orders"/>
+                <field name="period_sales_amount" string="Net sales"/>
+                <field name="cross_day_session" string="Cross-day"/>
+                            </list>
+                        </field>
+                        
+                        
+                    </page>
+                    <page string="Payment Methods" name="detail_1">
+                        
+                        <field name="payment_line_ids" readonly="1">
+                            <list create="0" delete="0" edit="0">
+                                <field name="currency_id" column_invisible="True"/>
+                                
+                                <field name="payment_method_name_snapshot" string="Tender"/>
+                <field name="payment_count" string="Transactions"/>
+                <field name="incoming_amount" string="Incoming"/>
+                <field name="outgoing_amount" string="Outgoing"/>
+                <field name="net_amount" string="Net"/>
+                            </list>
+                        </field>
+                        
+                        
+                    </page>
+                    <page string="Cashiers" name="detail_2">
+                        
+                        <field name="cashier_line_ids" readonly="1">
+                            <list create="0" delete="0" edit="0">
+                                <field name="currency_id" column_invisible="True"/>
+                                
+                                <field name="cashier_name_snapshot" string="Cashier"/>
+                <field name="order_count" string="Orders"/>
+                <field name="sales_amount" string="Sales"/>
+                <field name="refund_amount" string="Refunds"/>
+                <field name="net_amount" string="Net"/>
+                            </list>
+                        </field>
+                        
+                        
+                    </page>
+                    <page string="Taxes" name="detail_3">
+                        <p>Taxable bases may overlap when multiple taxes apply.</p>
+                        <field name="tax_line_ids" readonly="1">
+                            <list create="0" delete="0" edit="0">
+                                <field name="currency_id" column_invisible="True"/>
+                                
+                                <field name="tax_name_snapshot" string="Tax"/>
+                <field name="taxable_base" string="Taxable base"/>
+                <field name="tax_amount" string="Amount"/>
+                            </list>
+                        </field>
+                        
+                        
+                    </page>
+                    <page string="Cash Reconciliation" name="detail_4">
+                        
+                        <field name="session_line_ids" readonly="1">
+                            <list create="0" delete="0" edit="0" decoration-danger="cash_difference &lt; 0" decoration-success="cash_difference &gt; 0">
+                                <field name="currency_id" column_invisible="True"/>
+                                <field name="cash_difference" column_invisible="True"/>
+                                <field name="session_name_snapshot" string="Session"/>
+                <field name="cash_status" string="Count status"/>
+                <field name="cash_assigned_to_report" string="Assigned"/>
+                <field name="cash_display" string="Opening / In / Out / Expected / Actual / Difference"/>
+                            </list>
+                        </field>
+                        <group invisible="not acknowledged_by"><field name="acknowledged_by"/>
+                <field name="acknowledged_at"/>
+                <field name="review_note"/></group>
+                        
+                    </page>
+                    <page string="Report History" name="detail_5">
+                        
+                        <field name="history_ids" readonly="1">
+                            <list create="0" delete="0" edit="0">
+                                <field name="currency_id" column_invisible="True"/>
+                                
+                                <field name="name" string="Reference"/>
+                <field name="revision_number" string="Revision"/>
+                <field name="state" string="Status"/>
+                <field name="revision_reason" string="Reason"/>
+                <field name="generated_by" string="Generated by"/>
+                <field name="finalized_by" string="Finalized by"/>
+                <field name="finalized_at" string="Finalized"/>
+                            </list>
+                        </field>
+                        
+                        <group><field name="audit_log"/></group>
+                    </page>
+                    </notebook>
+                    <group><group><field name="generated_by"/>
+                <field name="generated_at"/></group><group><field name="finalized_by"/>
+                <field name="finalized_at"/></group></group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="z_reports" model="ir.actions.act_window">
+        <field name="name">End-of-Day Z Reports</field>
+        <field name="res_model">gt.pos.z.report</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_current': 1}</field>
+    </record>
+    <menuitem id="menu_z_reports" name="End-of-Day Z Reports" parent="point_of_sale.menu_point_rep" action="z_reports" groups="point_of_sale.group_pos_manager"/>
+    <menuitem id="menu_z_stores" name="Z Report Stores" parent="point_of_sale.menu_point_config_product" action="z_stores" groups="point_of_sale.group_pos_manager"/>
 </odoo>

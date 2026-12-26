@@ -1,1 +1,144 @@
-<odoo/>
+<odoo>
+    <record id="z_a4" model="report.paperformat">
+        <field name="name">Z Report A4</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">13</field>
+        <field name="margin_bottom">17</field>
+        <field name="margin_left">12</field>
+        <field name="margin_right">12</field>
+    </record>
+    <record id="z_print" model="ir.actions.report">
+        <field name="name">Print Z Report</field>
+        <field name="model">gt.pos.z.report</field>
+        <field name="binding_model_id" ref="model_gt_pos_z_report"/>
+        <field name="group_ids" eval="[(4, ref('point_of_sale.group_pos_manager'))]"/>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">gt_pos_end_of_day_z_report.report_pos_end_of_day_z</field>
+        <field name="print_report_name">object.filename</field>
+    </record>
+    <template id="report_pos_end_of_day_z">
+        <t t-call="web.html_container">
+          <t t-foreach="docs" t-as="o">
+            <div class="article" t-att-data-oe-model="o._name" t-att-data-oe-id="o.id">
+              <div class="page zsheet">
+                <style>
+                    .zsheet {font: 13px/1.45 Arial,sans-serif; color:#192c43; word-wrap:break-word}
+                    .zsheet h2 {font-size:20px; font-weight:bold; letter-spacing:1px}
+                    .zsheet h3 {font-size:15px; font-weight:bold; margin:17px 0 5px; page-break-after:avoid; color:#163e60}
+                    .zsheet table {width:100%; table-layout:fixed; border-collapse:collapse; font-size:12px}
+                    .zsheet thead {display:table-header-group}
+                    .zsheet tr {page-break-inside:avoid}
+                    .zsheet td,.zsheet th {border:0; border-bottom:1px solid #dde3ea; padding:5px; vertical-align:top}
+                    .zsheet th {background:#eef1f5}
+                    .zsheet .num {text-align:right; font-variant-numeric:tabular-nums}
+                    .zsheet .status {border-top:2px solid #163e60; padding:7px 0; font-size:16px; font-weight:bold}
+                    .zsheet p {margin:4px 0}
+                </style>
+                <img t-if="o.company_id.logo" t-att-src="image_data_uri(o.company_id.logo)" style="float:right;max-width:120px;max-height:52px" alt="Logo"/>
+                <strong t-field="o.company_id.name"/>
+                <p t-field="o.company_id.partner_id.contact_address"/>
+                <h2>POS END-OF-DAY Z REPORT</h2>
+                <div class="status">
+                    <span t-if="o.state == 'draft'">DRAFT — NOT FINALIZED</span>
+                    <span t-elif="o.state == 'superseded'">SUPERSEDED</span>
+                    <span t-else="">FINALIZED</span> · <span t-field="o.name"/>
+                </div>
+                <p><strong t-field="o.store_label"/> · Business date <span t-field="o.business_date"/> · Revision <span t-field="o.revision_number"/> · <span t-field="o.currency_id.name"/></p>
+                <p><span t-field="o.timezone_snapshot"/> · Cutoff <span t-field="o.cutoff_label"/> · <span t-field="o.local_start"/> to <span t-field="o.local_end"/></p>
+                <h3>Sales after discounts</h3>
+                <p>Net sales equal sales less refunds. Discounts are already included.</p>
+                <table><tbody>
+                    <tr><th>Sales excl. tax</th><td class="num" t-field="o.sales_amount_excluded"/><th>Discounts incl. tax</th><td class="num" t-field="o.discount_amount"/></tr>
+                    <tr><th>Sales incl. tax</th><td class="num" t-field="o.sales_amount_included"/><th>Tax</th><td class="num" t-field="o.tax_amount"/></tr>
+                    <tr><th>Refunds excl. tax</th><td class="num" t-field="o.refund_amount_excluded"/><th>Payment rounding</th><td class="num" t-field="o.rounding_adjustment"/></tr>
+                    <tr><th>Refunds incl. tax</th><td class="num" t-field="o.refund_amount_included"/><th>Total payments</th><td class="num" t-field="o.payment_total"/></tr>
+                    <tr><th>Net sales excl. tax</th><td class="num" t-field="o.net_sales_excluded"/><th>Payment difference</th><td class="num" t-field="o.payment_reconciliation_difference"/></tr>
+                    <tr><th>Net sales incl. tax</th><td class="num" t-field="o.net_sales_included"/><th>Counted cash variance</th><td class="num" t-field="o.cash_summary"/></tr>
+                </tbody></table>
+                <h3>Payment Methods</h3>
+                
+                <table t-if="o.payment_line_ids">
+                    <thead><tr><th>Tender</th><th class="num">Transactions</th><th class="num">Incoming</th><th class="num">Outgoing</th><th class="num">Net</th></tr></thead>
+                    <tbody><tr t-foreach="o.payment_line_ids" t-as="l">
+                        <td><span t-field="l.payment_method_name_snapshot"/></td>
+                        <td class="num"><span t-field="l.payment_count"/></td>
+                        <td class="num"><span t-field="l.incoming_amount"/></td>
+                        <td class="num"><span t-field="l.outgoing_amount"/></td>
+                        <td class="num"><span t-field="l.net_amount"/></td>
+                    </tr></tbody>
+                </table>
+                <p t-else="">No entries</p>
+                <h3>Cashiers</h3>
+                
+                <table t-if="o.cashier_line_ids">
+                    <thead><tr><th>Cashier</th><th class="num">Orders</th><th class="num">Sales</th><th class="num">Refunds</th><th class="num">Net</th></tr></thead>
+                    <tbody><tr t-foreach="o.cashier_line_ids" t-as="l">
+                        <td><span t-field="l.cashier_name_snapshot"/></td>
+                        <td class="num"><span t-field="l.order_count"/></td>
+                        <td class="num"><span t-field="l.sales_amount"/></td>
+                        <td class="num"><span t-field="l.refund_amount"/></td>
+                        <td class="num"><span t-field="l.net_amount"/></td>
+                    </tr></tbody>
+                </table>
+                <p t-else="">No entries</p>
+                <h3>Taxes</h3>
+                <p>Taxable bases can overlap.</p>
+                <table t-if="o.tax_line_ids">
+                    <thead><tr><th>Tax</th><th class="num">Taxable base</th><th class="num">Amount</th></tr></thead>
+                    <tbody><tr t-foreach="o.tax_line_ids" t-as="l">
+                        <td><span t-field="l.tax_name_snapshot"/></td>
+                        <td class="num"><span t-field="l.taxable_base"/></td>
+                        <td class="num"><span t-field="l.tax_amount"/></td>
+                    </tr></tbody>
+                </table>
+                <p t-else="">No entries</p>
+                <h3>Sessions</h3>
+                <p>Times in store timezone</p>
+                <table t-if="o.session_line_ids">
+                    <thead><tr><th>Session</th><th>Counter</th><th>Status</th><th>Start</th><th>End</th><th class="num">Orders</th><th class="num">Net sales</th><th class="num">Cross-day</th></tr></thead>
+                    <tbody><tr t-foreach="o.session_line_ids" t-as="l">
+                        <td><span t-field="l.session_name_snapshot"/></td>
+                        <td><span t-field="l.pos_name_snapshot"/></td>
+                        <td><span t-field="l.session_state_snapshot"/></td>
+                        <td><span t-field="l.start_local"/></td>
+                        <td><span t-field="l.end_local"/></td>
+                        <td class="num"><span t-field="l.period_order_count"/></td>
+                        <td class="num"><span t-field="l.period_sales_amount"/></td>
+                        <td class="num"><span t-if="l.cross_day_session">Yes</span><span t-else="">No</span></td>
+                    </tr></tbody>
+                </table>
+                <p t-else="">No entries</p>
+                <h3>Cash Reconciliation</h3>
+                <p>Whole session on closing day only. Shortages are negative. A dash indicates no verified count.</p>
+                <table t-if="o.session_line_ids">
+                    <thead><tr><th>Session</th><th>Count</th><th class="num">Opening</th><th class="num">In</th><th class="num">Out</th><th class="num">Expected</th><th class="num">Actual</th><th class="num">Diff.</th></tr></thead>
+                    <tbody><tr t-foreach="o.session_line_ids" t-as="l">
+                        <td><span t-field="l.session_name_snapshot"/></td>
+                        <td><span t-field="l.cash_status"/></td>
+                        <td class="num"><span t-if="l.cash_count_available" t-field="l.opening_cash"/><span t-else="">—</span></td>
+                        <td class="num"><span t-if="l.cash_count_available" t-field="l.cash_in_amount"/><span t-else="">—</span></td>
+                        <td class="num"><span t-if="l.cash_count_available" t-field="l.cash_out_amount"/><span t-else="">—</span></td>
+                        <td class="num"><span t-if="l.cash_count_available" t-field="l.expected_closing_cash"/><span t-else="">—</span></td>
+                        <td class="num"><span t-if="l.cash_count_available" t-field="l.actual_closing_cash"/><span t-else="">—</span></td>
+                        <td class="num"><span t-if="l.cash_count_available" t-field="l.cash_difference"/><span t-else="">—</span></td>
+                    </tr></tbody>
+                </table>
+                <p t-else="">No entries</p>
+                <h3>Review and authorization</h3>
+                <p t-if="o.active_day">Business day in progress</p>
+                <p t-field="o.blockers"/><p t-field="o.notices"/>
+                <p t-if="o.acknowledged_by">Cash reviewed by <span t-field="o.acknowledged_by"/> · <span t-field="o.acknowledged_at"/> · <span t-field="o.review_note"/></p>
+                <p t-if="o.revision_reason">Revision reason · <span t-field="o.revision_reason"/></p>
+                <p>Generated by <span t-field="o.generated_by"/> · <span t-field="o.generated_at"/></p>
+                <p t-if="o.finalized_at">Finalized by <span t-field="o.finalized_by"/> · <span t-field="o.finalized_at"/></p>
+              </div>
+            </div>
+            <div class="footer" style="font-size:11px;color:#34475b;border-top:1px solid #ccd4dd;padding-top:6px">
+                <span style="float:right"><span class="page"/> / <span class="topage"/></span>
+                Internal management report. Not a certified fiscal or statutory tax document.
+            </div>
+          </t>
+        </t>
+    </template>
+</odoo>
