@@ -29,7 +29,10 @@ class TestZBrowser(HttpCase, WorkflowCommon):
         self.config = second
         self.order(self.line(70), user_id=manager.id, payments=[(self.bank_pm1, 70, False)])
         self.close(0)
+        self.env['ir.config_parameter'].sudo().set_str('report.url', self.base_url())
         self.authenticate(manager.login, manager.login)
+        # Odoo normally substitutes HTML for PDF in test mode.
+        self.update_session_context(force_report_rendering=True)
         OUT.mkdir(exist_ok=True, parents=True)
         with self.allow_requests(), sync_playwright() as pw:
             browser = pw.chromium.launch(channel='msedge', headless=True)
@@ -94,7 +97,7 @@ class TestZBrowser(HttpCase, WorkflowCommon):
             shot(tab.replace(' ', '-'))
         click('Acknowledge Cash Differences')
         p.locator('.modal textarea').fill('Reviewed the five unit shortage')
-        p.locator('.modal footer button.btn-primary').click()
+        p.locator('.modal button.btn-primary').click()
         for turn in (1, 2):
             click('Finalize Z Report')
             p.locator('.modal button.btn-primary').click()
@@ -103,13 +106,17 @@ class TestZBrowser(HttpCase, WorkflowCommon):
             if turn == 1:
                 with p.expect_download(timeout=30000) as download:
                     click('Print Z Report')
-                download.value.save_as(OUT / 'browser-print.pdf')
+                output = OUT / 'browser-print.pdf'
+                download.value.save_as(output)
+                self._logger.info('Downloaded %s (%s bytes)', download.value.suggested_filename, output.stat().st_size)
+                if not output.read_bytes().startswith(b'%PDF'):
+                    output.replace(OUT / 'browser-print.html')
                 click('Create Revision')
                 p.locator('.modal textarea').fill('Reissue after second management review')
-                p.locator('.modal footer button.btn-primary').click()
+                p.locator('.modal button.btn-primary').click()
                 click('Acknowledge Cash Differences')
                 p.locator('.modal textarea').fill('Reconfirmed')
-                p.locator('.modal footer button.btn-primary').click()
+                p.locator('.modal button.btn-primary').click()
         click('Revisions')
         p.locator('tr.o_data_row').filter(has_text='Superseded').click()
         p.locator('.o_form_view').wait_for()

@@ -289,8 +289,9 @@ class TestWorkflow(WorkflowCommon):
         r.action_finalize()
         self.assertEqual((r.source_session_count, r.source_order_count, r.payment_total), (3, 60, 6000))
         t3 = perf_counter()
-        pdf, kind = self.env['ir.actions.report'].with_context(force_report_rendering=True)._render_qweb_pdf(
-            REPORT, r.ids)
+        with self.allow_pdf_render():
+            pdf, kind = self.env['ir.actions.report'].with_context(force_report_rendering=True)._render_qweb_pdf(
+                REPORT, r.ids)
         _logger.info('BENCHMARK 3 sessions 60 orders generate %.3fs refresh %.3fs PDF %.3fs',
                      t1-t, t2-t1, perf_counter()-t3)
         self.assertEqual(kind, 'pdf')
