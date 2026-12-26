@@ -24,17 +24,17 @@
             <div class="article" t-att-data-oe-model="o._name" t-att-data-oe-id="o.id">
               <div class="page zsheet">
                 <style>
-                    .zsheet {font: 14px/1.45 Arial,sans-serif; color:#192c43; word-wrap:break-word}
+                    .zsheet {font: 14px/1.36 Arial,sans-serif; color:#192c43; word-wrap:break-word}
                     .zsheet h2 {font-size:20px; font-weight:bold; letter-spacing:1px}
-                    .zsheet h3 {font-size:16px; font-weight:bold; margin:17px 0 5px; page-break-after:avoid; color:#163e60}
-                    .zsheet table {width:100%; table-layout:fixed; border-collapse:collapse; font-size:14px}
+                    .zsheet h3 {font-size:16px; font-weight:bold; margin:11px 0 4px; page-break-after:avoid; color:#163e60}
+                    .zsheet table {width:100%; table-layout:fixed; border-collapse:collapse; font-size:13.5px}
                     .zsheet thead {display:table-header-group}
                     .zsheet tr {page-break-inside:avoid}
-                    .zsheet td,.zsheet th {border:0; border-bottom:1px solid #dde3ea; padding:4px; vertical-align:top}
+                    .zsheet td,.zsheet th {border:0; border-bottom:1px solid #dde3ea; padding:3px; vertical-align:top}
                     .zsheet th {background:#eef1f5}
                     .zsheet .num {text-align:right; font-variant-numeric:tabular-nums}
                     .zsheet .status {border-top:2px solid #163e60; padding:7px 0; font-size:16px; font-weight:bold}
-                    .zsheet p {margin:4px 0}
+                    .zsheet p {margin:3px 0}
                 </style>
                 <img t-if="o.company_id.logo" t-att-src="image_data_uri(o.company_id.logo)" style="float:right;max-width:120px;max-height:52px" alt="Logo"/>
                 <strong t-field="o.company_id.name"/>

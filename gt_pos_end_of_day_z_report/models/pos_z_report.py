@@ -219,6 +219,9 @@ class PosZReport(models.Model):
     def action_refresh(self):
         r = self._locked()
         vals, groups = r._collect(r.store_id, r.business_date)
+        if not r.root_reference:
+            # Preserve the original name of a draft created before numbered reports.
+            vals['root_reference'] = r.name
         if r.acknowledged_by and vals['source_fingerprint'] != r.source_fingerprint:
             vals.update(acknowledged_by=False, acknowledged_at=False, review_note=False)
         with self.env.cr.savepoint():
@@ -356,9 +359,7 @@ class PosZReport(models.Model):
                     timezone_snapshot=store.timezone, cutoff_snapshot=store.business_day_cutoff,
                     period_start_utc=start, period_end_utc=end, source_order_count=len(orders),
                     source_session_count=len(sessions), has_open_sessions=opened,
-                    has_cross_day_sessions=cross, is_incomplete=any(flag for flag, msg in blocks),
-                    has_reconciliation_warnings=bool(warnings or opened or missing or cross
-                                                     or any(r.get('cash_difference') for r in rows)))
+                    has_cross_day_sessions=cross, is_incomplete=any(flag for flag, msg in blocks))
         vals.update({key: store.currency_id.round(value) for key, value in totals.items()})
         vals['has_reconciliation_warnings'] = bool(vals['blockers'] or vals['notices'])
         payload = json.dumps([vals, configs, store.currency_id.rounding, groups, evidence],

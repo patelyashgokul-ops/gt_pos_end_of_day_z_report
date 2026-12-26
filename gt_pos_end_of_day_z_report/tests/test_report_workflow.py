@@ -271,6 +271,7 @@ class TestWorkflow(WorkflowCommon):
         self.assertIn('100.00', before)
         self.open(100)
         self.refund(sale)
+        self.close(0)
         self.cash_pm1.name = 'New method'
         self.store.name = 'New store'
         self.pdf_snapshot(r, 'after')
@@ -279,7 +280,6 @@ class TestWorkflow(WorkflowCommon):
         self.assertNotIn('New method', after)
         self.assertIn('100.00', after)
         self.assertEqual(self.env['pos.order'].search(r.action_orders()['domain']), sale)
-        self.close(0)
         v = r._revision('Late refund')
         v.action_finalize()
         self.pdf_snapshot(r, 'superseded')
@@ -300,9 +300,6 @@ class TestWorkflow(WorkflowCommon):
         self.assertIn('crosses a business day', self.html(r))
 
     def test_90_103_pdf_volume(self):
-        from pathlib import Path
-        from odoo.tools import config
-        self.env['ir.config_parameter'].sudo().set_str('report.url', f"http://127.0.0.1:{config['http_port']}")
         self.store.name = 'Harbor North Retail Store — ' + 'Coastal Market ' * 6
         for n in range(3):
             self.open(n * 2000)
@@ -322,16 +319,9 @@ class TestWorkflow(WorkflowCommon):
         r.action_finalize()
         self.assertEqual((r.source_session_count, r.source_order_count, r.payment_total), (3, 60, 6000))
         t3 = perf_counter()
-        with self.allow_pdf_render():
-            pdf, kind = self.env['ir.actions.report'].with_context(force_report_rendering=True)._render_qweb_pdf(
-                REPORT, r.ids)
+        self.pdf_snapshot(r, 'volume')
         _logger.info('BENCHMARK 3 sessions 60 orders generate %.3fs refresh %.3fs PDF %.3fs',
                      t1-t, t2-t1, perf_counter()-t3)
-        self.assertEqual(kind, 'pdf')
-        self.assertTrue(pdf.startswith(b'%PDF'))
-        output = Path(__file__).resolve().parents[1] / '.test' / 'reports'
-        output.mkdir(exist_ok=True, parents=True)
-        (output / 'volume.pdf').write_bytes(pdf)
 
 
 @tagged('post_install', '-at_install')
