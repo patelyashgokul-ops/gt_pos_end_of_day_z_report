@@ -245,12 +245,26 @@ class TestWorkflow(WorkflowCommon):
         for act in (r.action_orders(), r.action_sessions()):
             self.assertEqual(len(self.env[act['res_model']].search(act['domain'])), 1)
 
+    def pdf_snapshot(self, r, name):
+        from pathlib import Path
+        from odoo.tools import config
+        self.env['ir.config_parameter'].sudo().set_str('report.url', f"http://127.0.0.1:{config['http_port']}")
+        with self.allow_pdf_render():
+            pdf, kind = self.env['ir.actions.report'].with_context(force_report_rendering=True)._render_qweb_pdf(
+                REPORT, r.ids)
+        self.assertEqual(kind, 'pdf')
+        self.assertTrue(pdf.startswith(b'%PDF'))
+        output = Path(__file__).resolve().parents[1] / '.test' / 'reports'
+        output.mkdir(exist_ok=True, parents=True)
+        (output / (name + '.pdf')).write_bytes(pdf)
+
     def test_89_90_91_92_93_94_95_snapshot(self):
         sale = self.order()
         self.close(100)
         r = self.generate()
         self.assertIn('DRAFT', self.html(r))
         r.action_finalize()
+        self.pdf_snapshot(r, 'before')
         before = self.html(r)
         label = r.payment_line_ids.payment_method_name_snapshot
         self.assertIn(label, before)
@@ -259,6 +273,7 @@ class TestWorkflow(WorkflowCommon):
         self.refund(sale)
         self.cash_pm1.name = 'New method'
         self.store.name = 'New store'
+        self.pdf_snapshot(r, 'after')
         after = self.html(r)
         self.assertIn(label, after)
         self.assertNotIn('New method', after)
@@ -267,6 +282,7 @@ class TestWorkflow(WorkflowCommon):
         self.close(0)
         v = r._revision('Late refund')
         v.action_finalize()
+        self.pdf_snapshot(r, 'superseded')
         self.assertIn('SUPERSEDED', self.html(r))
         self.assertEqual((r.payment_total, v.payment_total), (100, 0))
 

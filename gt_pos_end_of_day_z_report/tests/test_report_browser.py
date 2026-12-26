@@ -1,5 +1,6 @@
 from datetime import timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 from odoo.tests import HttpCase, tagged
 
@@ -32,7 +33,13 @@ class TestZBrowser(HttpCase, WorkflowCommon):
         self.env['ir.config_parameter'].sudo().set_str('report.url', self.base_url())
         self.authenticate(manager.login, manager.login)
         # Odoo normally substitutes HTML for PDF in test mode.
-        self.update_session_context(force_report_rendering=True)
+        report_class = type(self.env['ir.actions.report'])
+        original = report_class._pre_render_qweb_pdf
+
+        def force_pdf(reports, *args, **kwargs):
+            return original(reports.with_context(force_report_rendering=True), *args, **kwargs)
+
+        self.startPatcher(patch.object(report_class, '_pre_render_qweb_pdf', force_pdf))
         OUT.mkdir(exist_ok=True, parents=True)
         with self.allow_requests(), sync_playwright() as pw:
             browser = pw.chromium.launch(channel='msedge', headless=True)
@@ -101,6 +108,11 @@ class TestZBrowser(HttpCase, WorkflowCommon):
         for tab in ('Sessions', 'Payment Methods', 'Cashiers', 'Taxes', 'Report History', 'Cash Reconciliation'):
             p.locator('.o_notebook').get_by_text(tab, exact=True).first.click()
             shot(tab.replace(' ', '-'))
+        click('Finalize Z Report')
+        p.locator('.modal button.btn-primary:visible').last.click()
+        p.get_by_text('Acknowledge the cash differences first.', exact=False).first.wait_for()
+        shot('validation')
+        p.locator('.modal button.btn-primary:visible').last.click()
         click('Acknowledge Cash Differences')
         p.locator('.modal textarea').fill('Reviewed the five unit shortage')
         p.locator('.modal button.btn-primary:visible').last.click()
@@ -115,8 +127,7 @@ class TestZBrowser(HttpCase, WorkflowCommon):
                 output = OUT / 'browser-print.pdf'
                 download.value.save_as(output)
                 self._logger.info('Downloaded %s (%s bytes)', download.value.suggested_filename, output.stat().st_size)
-                if not output.read_bytes().startswith(b'%PDF'):
-                    output.replace(OUT / 'browser-print.html')
+                self.assertTrue(output.read_bytes().startswith(b'%PDF'))
                 click('Create Revision')
                 p.locator('.modal textarea').fill('Reissue after second management review')
                 p.locator('.modal button.btn-primary:visible').last.click()
@@ -127,3 +138,6 @@ class TestZBrowser(HttpCase, WorkflowCommon):
         p.locator('tr.o_data_row').filter(has_text='Superseded').click()
         p.locator('.o_form_view').wait_for()
         shot('superseded')
+        p.set_viewport_size({'width': 820, 'height': 1050})
+        shot('tablet')
+        self.assertFalse(p.locator('.o_form_view input:enabled:not([readonly]):visible').count())
