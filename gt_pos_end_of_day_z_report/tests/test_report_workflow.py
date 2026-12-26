@@ -203,6 +203,22 @@ class TestWorkflow(WorkflowCommon):
         self.assertEqual((third.revision_number, third.root_reference), (3, r.root_reference))
         self.assertEqual(set(third.history_ids.ids), {r.id, v.id, third.id})
 
+    def test_79_rollback_after_supersession(self):
+        r = self.final()
+        v = r._revision('Correction')
+        update = type(r)._update_snapshot
+
+        def fail_final(report, vals, event):
+            if report.id == v.id:
+                raise ValidationError('Injected replacement failure')
+            return update(report, vals, event)
+
+        with patch.object(type(r), '_update_snapshot', fail_final):
+            with self.assertRaisesRegex(ValidationError, 'Injected replacement'):
+                v.action_finalize()
+        self.assertEqual((r.state, v.state), ('finalized', 'draft'))
+        self.assertNotIn('Superseded by', r.audit_log)
+
     def test_79_82_replacement(self):
         r = self.final()
         v = r._revision('Check')
@@ -308,6 +324,10 @@ class TestRoutes(HttpCase, WorkflowCommon):
         r = self.final()
         for user in (self.make_user(), self.outsider().env.user):
             self.authenticate(user.login, user.login)
+            for method in ('action_finalize', 'action_refresh', 'action_discard', 'action_print'):
+                payload = self.build_rpc_payload(dict(model=r._name, method=method, args=[r.ids], kwargs={}))
+                response = self.url_open('/web/dataset/call_button', json=payload)
+                self.assertEqual(response.json()['error']['data']['name'], 'odoo.exceptions.AccessError')
             for kind in ('html', 'pdf'):
                 for ids in [str(r.id), f'{r.id},99999999']:
                     response = self.url_open(f'/report/{kind}/{REPORT}/{ids}')
