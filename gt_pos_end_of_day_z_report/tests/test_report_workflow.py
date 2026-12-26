@@ -76,7 +76,10 @@ class TestWorkflow(WorkflowCommon):
         r = self.generate()
         name, line = r.name, r.payment_line_ids
         self.order()
-        with patch.object(type(line), '_insert_snapshot', side_effect=ValidationError('fault')):
+        def fail_insert(*args):
+            raise ValidationError('fault')
+
+        with patch.object(type(line), '_insert_snapshot', fail_insert):
             with self.assertRaises(ValidationError):
                 r.action_refresh()
         self.assertEqual((r.payment_total, r.payment_line_ids), (100, line))
@@ -124,7 +127,10 @@ class TestWorkflow(WorkflowCommon):
     def test_64_difference(self):
         order = self.order()
         self.close(100)
-        order.payment_ids.amount = 99
+        # Simulate inconsistent imported historical data in this rollback-only fixture.
+        order.payment_ids.flush_recordset()
+        self.env.cr.execute("UPDATE pos_payment SET amount=99 WHERE id=%s", [order.payment_ids.id])
+        order.payment_ids.invalidate_recordset(['amount'])
         r = self.generate()
         self.assertEqual(r.payment_reconciliation_difference, -1)
         with self.assertRaises(ValidationError):
@@ -263,7 +269,7 @@ class TestWorkflow(WorkflowCommon):
     def test_90_103_pdf_volume(self):
         from pathlib import Path
         from odoo.tools import config
-        self.env['ir.config_parameter'].sudo().set_param('report.url', f"http://127.0.0.1:{config['http_port']}")
+        self.env['ir.config_parameter'].sudo().set_str('report.url', f"http://127.0.0.1:{config['http_port']}")
         self.store.name = 'Harbor North Retail Store — ' + 'Coastal Market ' * 6
         for n in range(3):
             self.open(n * 2000)
