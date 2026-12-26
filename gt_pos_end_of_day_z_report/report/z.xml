@@ -11,6 +11,7 @@
     <record id="z_print" model="ir.actions.report">
         <field name="name">Print Z Report</field>
         <field name="model">gt.pos.z.report</field>
+        <field name="paperformat_id" ref="z_a4"/>
         <field name="binding_model_id" ref="model_gt_pos_z_report"/>
         <field name="group_ids" eval="[(4, ref('point_of_sale.group_pos_manager'))]"/>
         <field name="report_type">qweb-pdf</field>
@@ -23,13 +24,13 @@
             <div class="article" t-att-data-oe-model="o._name" t-att-data-oe-id="o.id">
               <div class="page zsheet">
                 <style>
-                    .zsheet {font: 13px/1.45 Arial,sans-serif; color:#192c43; word-wrap:break-word}
+                    .zsheet {font: 14px/1.45 Arial,sans-serif; color:#192c43; word-wrap:break-word}
                     .zsheet h2 {font-size:20px; font-weight:bold; letter-spacing:1px}
-                    .zsheet h3 {font-size:15px; font-weight:bold; margin:17px 0 5px; page-break-after:avoid; color:#163e60}
-                    .zsheet table {width:100%; table-layout:fixed; border-collapse:collapse; font-size:12px}
+                    .zsheet h3 {font-size:16px; font-weight:bold; margin:17px 0 5px; page-break-after:avoid; color:#163e60}
+                    .zsheet table {width:100%; table-layout:fixed; border-collapse:collapse; font-size:14px}
                     .zsheet thead {display:table-header-group}
                     .zsheet tr {page-break-inside:avoid}
-                    .zsheet td,.zsheet th {border:0; border-bottom:1px solid #dde3ea; padding:5px; vertical-align:top}
+                    .zsheet td,.zsheet th {border:0; border-bottom:1px solid #dde3ea; padding:4px; vertical-align:top}
                     .zsheet th {background:#eef1f5}
                     .zsheet .num {text-align:right; font-variant-numeric:tabular-nums}
                     .zsheet .status {border-top:2px solid #163e60; padding:7px 0; font-size:16px; font-weight:bold}
@@ -134,7 +135,7 @@
                 <p t-if="o.finalized_at">Finalized by <span t-field="o.finalized_by"/> · <span t-field="o.finalized_at"/></p>
               </div>
             </div>
-            <div class="footer" style="font-size:11px;color:#34475b;border-top:1px solid #ccd4dd;padding-top:6px">
+            <div class="footer" style="font-size:12px;color:#34475b;border-top:1px solid #ccd4dd;padding-top:6px">
                 <span style="float:right"><span class="page"/> / <span class="topage"/></span>
                 Internal management report. Not a certified fiscal or statutory tax document.
             </div>
