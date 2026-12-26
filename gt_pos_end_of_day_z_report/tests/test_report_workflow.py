@@ -264,7 +264,6 @@ class TestWorkflow(WorkflowCommon):
         r = self.generate()
         self.assertIn('DRAFT', self.html(r))
         r.action_finalize()
-        self.pdf_snapshot(r, 'before')
         before = self.html(r)
         label = r.payment_line_ids.payment_method_name_snapshot
         self.assertIn(label, before)
@@ -274,7 +273,6 @@ class TestWorkflow(WorkflowCommon):
         self.close(0)
         self.cash_pm1.name = 'New method'
         self.store.name = 'New store'
-        self.pdf_snapshot(r, 'after')
         after = self.html(r)
         self.assertIn(label, after)
         self.assertNotIn('New method', after)
@@ -285,6 +283,24 @@ class TestWorkflow(WorkflowCommon):
         self.pdf_snapshot(r, 'superseded')
         self.assertIn('SUPERSEDED', self.html(r))
         self.assertEqual((r.payment_total, v.payment_total), (100, 0))
+
+    def test_92_93_rendered_history(self):
+        # Keep the subsequent return in a separate non-cash session so the
+        # rendering harness never intervenes in cash statement computation.
+        self.config.payment_method_ids = self.bank_pm1
+        sale = self.order(payments=[(self.bank_pm1, 100, False)])
+        self.close(0)
+        r = self.generate()
+        r.action_finalize()
+        self.pdf_snapshot(r, 'before')
+        self.order(self.line(100, -1, original=sale.lines), is_refund=True,
+                   payments=[(self.bank_pm1, -100, False)])
+        self.close(0)
+        self.bank_pm1.name = 'New method'
+        self.store.name = 'New store'
+        self.pdf_snapshot(r, 'after')
+        self.assertEqual(r.payment_total, 100)
+        self.assertNotIn('New method', self.html(r))
 
     def test_104_empty(self):
         r = self.generate()
