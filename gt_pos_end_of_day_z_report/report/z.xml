@@ -49,12 +49,12 @@
                 <h3>Sales after discounts</h3>
                 <p>Net sales equal sales less refunds. Discounts are already included.</p>
                 <table><tbody>
-                    <tr><th>Sales excl. tax</th><td class="num" t-field="o.sales_amount_excluded"/><th>Discounts incl. tax</th><td class="num" t-field="o.discount_amount"/></tr>
-                    <tr><th>Sales incl. tax</th><td class="num" t-field="o.sales_amount_included"/><th>Tax</th><td class="num" t-field="o.tax_amount"/></tr>
-                    <tr><th>Refunds excl. tax</th><td class="num" t-field="o.refund_amount_excluded"/><th>Payment rounding</th><td class="num" t-field="o.rounding_adjustment"/></tr>
-                    <tr><th>Refunds incl. tax</th><td class="num" t-field="o.refund_amount_included"/><th>Total payments</th><td class="num" t-field="o.payment_total"/></tr>
-                    <tr><th>Net sales excl. tax</th><td class="num" t-field="o.net_sales_excluded"/><th>Payment difference</th><td class="num" t-field="o.payment_reconciliation_difference"/></tr>
-                    <tr><th>Net sales incl. tax</th><td class="num" t-field="o.net_sales_included"/><th>Counted cash variance</th><td class="num" t-field="o.cash_summary"/></tr>
+                    <tr><th>Sales excl. tax</th><td class="num"><span t-field="o.sales_amount_excluded"/></td><th>Discounts incl. tax</th><td class="num"><span t-field="o.discount_amount"/></td></tr>
+                    <tr><th>Sales incl. tax</th><td class="num"><span t-field="o.sales_amount_included"/></td><th>Tax</th><td class="num"><span t-field="o.tax_amount"/></td></tr>
+                    <tr><th>Refunds excl. tax</th><td class="num"><span t-field="o.refund_amount_excluded"/></td><th>Payment rounding</th><td class="num"><span t-field="o.rounding_adjustment"/></td></tr>
+                    <tr><th>Refunds incl. tax</th><td class="num"><span t-field="o.refund_amount_included"/></td><th>Total payments</th><td class="num"><span t-field="o.payment_total"/></td></tr>
+                    <tr><th>Net sales excl. tax</th><td class="num"><span t-field="o.net_sales_excluded"/></td><th>Payment difference</th><td class="num"><span t-field="o.payment_reconciliation_difference"/></td></tr>
+                    <tr><th>Net sales incl. tax</th><td class="num"><span t-field="o.net_sales_included"/></td><th>Counted cash variance</th><td class="num"><span t-field="o.cash_summary"/></td></tr>
                 </tbody></table>
                 <h3>Payment Methods</h3>
                 

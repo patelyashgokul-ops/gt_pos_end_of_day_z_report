@@ -260,6 +260,40 @@ class TestWorkflow(WorkflowCommon):
         self.assertTrue(r.session_line_ids.cross_day_session)
         self.assertIn('crosses a business day', self.html(r))
 
+    def test_90_103_pdf_volume(self):
+        from pathlib import Path
+        from odoo.tools import config
+        self.env['ir.config_parameter'].sudo().set_param('report.url', f"http://127.0.0.1:{config['http_port']}")
+        self.store.name = 'Harbor North Retail Store — ' + 'Coastal Market ' * 6
+        for n in range(3):
+            self.open(n * 2000)
+            for i in range(20):
+                extra = {}
+                if 'employee_id' in self.env['pos.order']._fields:
+                    employee = self.env['hr.employee'].sudo().create(dict(
+                        name=f'Checkout assistant {n * 20 + i:02d}', company_id=self.env.company.id))
+                    extra['employee_id'] = employee.id
+                self.order(**extra)
+            self.close((n + 1) * 2000)
+        t = perf_counter()
+        r = self.generate()
+        t1 = perf_counter()
+        r.action_refresh()
+        t2 = perf_counter()
+        r.action_finalize()
+        self.assertEqual((r.source_session_count, r.source_order_count, r.payment_total), (3, 60, 6000))
+        t3 = perf_counter()
+        pdf, kind = self.env['ir.actions.report'].with_context(force_report_rendering=True)._render_qweb_pdf(
+            REPORT, r.ids)
+        _logger.info('BENCHMARK 3 sessions 60 orders generate %.3fs refresh %.3fs PDF %.3fs',
+                     t1-t, t2-t1, perf_counter()-t3)
+        self.assertEqual(kind, 'pdf')
+        self.assertTrue(pdf.startswith(b'%PDF'))
+        output = Path(__file__).resolve().parents[1] / '.test' / 'reports'
+        output.mkdir(exist_ok=True, parents=True)
+        (output / 'volume.pdf').write_bytes(pdf)
+
+
 @tagged('post_install', '-at_install')
 class TestRoutes(HttpCase, WorkflowCommon):
     def test_96_97_routes(self):
