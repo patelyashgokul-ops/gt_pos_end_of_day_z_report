@@ -22,6 +22,30 @@ class PosZStore(models.Model):
         context={'active_test': False})
     timezone = fields.Char(required=True, default='UTC')
     business_day_cutoff = fields.Integer('Cutoff (minutes after midnight)', required=True, default=0)
+    cutoff_hours = fields.Float('Daily cutoff', compute='_hours', inverse='_set_hours')
+    audit_log = fields.Text(readonly=True, copy=False)
+
+    @api.depends('business_day_cutoff')
+    def _hours(self):
+        for store in self:
+            store.cutoff_hours = store.business_day_cutoff / 60
+
+    def _set_hours(self):
+        for store in self:
+            minutes = round(store.cutoff_hours * 60)
+            if minutes != store.business_day_cutoff:
+                store.business_day_cutoff = minutes
+
+    @api.onchange('company_id')
+    def _reset_company(self):
+        self.currency_id = self.company_id.currency_id
+        self.pos_config_ids = False
+
+    def _event(self, changes):
+        for store in self:
+            entry = f'{fields.Datetime.now()} UTC · {self.env.user.name} (#{self.env.uid}) · {changes}'
+            super(PosZStore, store).write({'audit_log': (store.audit_log or '') + entry + '\n'})
+
     _minutes = models.Constraint('CHECK (business_day_cutoff BETWEEN 0 AND 1439)',
                                  'Cutoff must be between 0 and 1439 minutes.')
 
@@ -92,28 +116,31 @@ class PosZStore(models.Model):
         for vals in vals_list:
             self._validate_input(vals)
         with self.env.cr.savepoint():
-            stores = super().create([dict(vals, frozen=False) for vals in vals_list])
+            stores = super().create([dict(vals, frozen=False, audit_log=False) for vals in vals_list])
             for store, vals in zip(stores, vals_list):
                 store._check_members(vals.get('pos_config_ids', []))
             stores._validate_scope()
+            stores._event(_('Store created'))
             return stores
 
     def write(self, vals):
         self.check_access('write')
         self._validate_input(vals)
-        if 'frozen' in vals:
+        if {'audit_log', 'frozen'} & vals.keys():
             raise AccessError(_('Store history locks are managed by the report service.'))
         if vals.keys() & {'company_id', 'currency_id', 'pos_config_ids', 'timezone', 'business_day_cutoff'}:
             self.lock_for_update()
             if any(self.mapped('frozen')):
                 raise ValidationError(_('Store settings are locked after the first report.'))
-        if 'pos_config_ids' in vals:
-            with self.env.cr.savepoint():
-                result = super().write(vals)
+        with self.env.cr.savepoint():
+            self.lock_for_update()
+            result = super().write(vals)
+            if 'pos_config_ids' in vals:
                 for store in self:
                     store._check_members(vals['pos_config_ids'])
-                return result
-        return super().write(vals)
+            if vals:
+                self._event(_('Updated fields: %s', ', '.join(sorted(vals))))
+            return result
 
     def _local(self, utc):
         self.ensure_one()

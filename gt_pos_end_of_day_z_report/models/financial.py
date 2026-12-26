@@ -32,7 +32,7 @@ def tax_breakdown(order, currency, evidence):
             rows = [(False, order.env._('Unallocated historical tax'), 0, order.amount_tax)]
         else:
             rows.append((False, order.env._('Tax rounding difference'), 0, delta))
-    return rows, bool(unavailable or delta)
+    return rows, 'tax' if unavailable or abs(delta) > currency.rounding else 'residual' if delta else None
 
 
 def split_lines(order, totals, evidence):
@@ -93,7 +93,7 @@ def tenders(order, payments, evidence):
 def aggregate_orders(orders, currency, totals, evidence):
     payments, cashiers, taxes = {}, {}, {}
     periods = defaultdict(Counter)
-    warnings = False
+    warnings = set()
     for order in orders:
         identity, name = cashier(order)
         evidence.append((order.id, order.state, order.date_order, order.session_id.id,
@@ -125,10 +125,22 @@ def aggregate_orders(orders, currency, totals, evidence):
         totals['rounding_adjustment'] += rounded - order.amount_total
         totals['payment_total'] += paid
         totals['payment_reconciliation_difference'] += paid - rounded
-        warnings |= conflict or uncertain or not currency.is_zero(paid - rounded) or not currency.is_zero(
-            paid - order.amount_paid) or not order.session_id
+        if conflict:
+            warnings.add('lines')
+        if uncertain:
+            warnings.add(uncertain)
+        if not order.lines or not order.session_id or (not order.payment_ids and order.amount_total):
+            warnings.add('missing')
+        if not currency.is_zero(paid - rounded) or not currency.is_zero(paid - order.amount_paid):
+            warnings.add('payment')
+        if identity == 'unknown':
+            warnings.add('unknown')
+        if not currency.is_zero(rounded - order.amount_total):
+            warnings.add('rounding')
+    if totals['unlinked_negative_count']:
+        warnings.add('negative')
     return {'tax': list(taxes.values()), 'cashier': list(cashiers.values()),
-            'payment': list(payments.values())}, periods, warnings or totals['unlinked_negative_count']
+            'payment': list(payments.values())}, periods, warnings
 
 
 def session_rows(sessions, periods, start, end, evidence):

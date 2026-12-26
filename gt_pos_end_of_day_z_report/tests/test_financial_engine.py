@@ -198,11 +198,12 @@ class TestFinance(ZCommon):
             self.assertEqual(self.generate().cashier_line_ids.cashier_identity, f'res.users:{self.env.uid}')
 
     def test_half_open_search(self):
-        start, end = self.store._period(self.day)
+        yesterday = self.day - timedelta(days=1)
+        start, end = self.store._period(yesterday)
         self.order(self.line(20), when=start)
         self.order(self.line(30), when=end)
-        self.assertEqual(self.generate().net_sales_included, 20)
-        self.assertEqual(self.generate(self.day + timedelta(days=1)).net_sales_included, 30)
+        self.assertEqual(self.generate(yesterday).net_sales_included, 20)
+        self.assertEqual(self.generate().net_sales_included, 30)
 
     def test_two_registers(self):
         second = self.env['pos.config'].create({'name': 'Second register', 'journal_id': self.invoice_journal.id})

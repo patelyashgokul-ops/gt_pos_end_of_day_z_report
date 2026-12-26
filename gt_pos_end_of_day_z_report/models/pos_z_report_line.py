@@ -23,6 +23,11 @@ class SnapshotLine(models.AbstractModel):
         if rows:
             super().create([dict(row, report_id=report.id) for row in rows])
 
+    def _clear_draft(self, report):
+        if not self.env.su or report.state != 'draft' or self.report_id - report:
+            raise AccessError(_('Invalid draft.'))
+        return super().unlink()
+
     def write(self, vals):
         raise AccessError(_('Snapshot lines cannot be edited.'))
 
@@ -81,6 +86,17 @@ class SessionLine(models.Model):
     session_name_snapshot = fields.Char()
     pos_config_id = fields.Many2one('pos.config', required=True, check_company=True, ondelete='restrict')
     pos_name_snapshot = fields.Char()
+    start_local = fields.Char('Start (local)')
+    end_local = fields.Char('End (local)')
+    cash_display = fields.Char('Opening / In / Out / Expected / Actual / Difference', compute='_display_cash')
+
+    @api.depends('cash_status', 'cash_difference', 'currency_id')
+    def _display_cash(self):
+        for line in self:
+            line.cash_display = ' / '.join(line.currency_id.format(value) for value in (
+                line.opening_cash, line.cash_in_amount, line.cash_out_amount, line.expected_closing_cash,
+                line.actual_closing_cash, line.cash_difference)) if line.cash_count_available else '—'
+
     session_start = fields.Datetime()
     session_stop = fields.Datetime()
     session_state_snapshot = fields.Char()
@@ -96,5 +112,5 @@ class SessionLine(models.Model):
     cash_assigned_to_report = fields.Boolean()
     cross_day_session = fields.Boolean()
     cash_status = fields.Selection([
-        ('na', 'No cash control'), ('open', 'Open'), ('other', 'Another closing day'),
+        ('na', 'Not applicable'), ('open', 'Open'), ('other', 'Another closing day'),
         ('missing', 'Count unavailable'), ('counted', 'Counted')], required=True)
