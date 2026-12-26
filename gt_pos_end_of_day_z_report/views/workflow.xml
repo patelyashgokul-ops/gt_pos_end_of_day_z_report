@@ -43,7 +43,7 @@
                 <group string="Point of Sale Counters">
                     <field name="pos_config_ids" widget="many2many_tags" readonly="frozen" options="{'no_create': True}" domain="[('company_id','=',company_id)]"/>
                 </group>
-                <group string="Configuration history"><field name="audit_log" nolabel="1"/></group>
+                <separator string="Configuration history"/><field name="audit_log" class="w-100"/>
             </sheet></form>
         </field>
     </record>
