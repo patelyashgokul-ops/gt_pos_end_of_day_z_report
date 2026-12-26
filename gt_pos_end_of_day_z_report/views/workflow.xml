@@ -302,7 +302,12 @@
                                 <field name="session_name_snapshot" string="Session"/>
                 <field name="cash_status" string="Count status"/>
                 <field name="cash_assigned_to_report" string="Assigned"/>
-                <field name="cash_display" string="Opening / In / Out / Expected / Actual / Difference"/>
+                <field name="display_opening_cash" class="text-end"/>
+                <field name="display_cash_in_amount" class="text-end"/>
+                <field name="display_cash_out_amount" class="text-end"/>
+                <field name="display_expected_closing_cash" class="text-end"/>
+                <field name="display_actual_closing_cash" class="text-end"/>
+                <field name="display_cash_difference" class="text-end"/>
                             </list>
                         </field>
                         <group invisible="not acknowledged_by"><field name="acknowledged_by"/>
@@ -311,6 +316,7 @@
                         
                     </page>
                     <page string="Report History" name="detail_5">
+                        <button type="object" name="action_history" string="Open revision list" class="btn-link"/>
                         
                         <field name="history_ids" readonly="1">
                             <list create="0" delete="0" edit="0">

@@ -88,14 +88,20 @@ class SessionLine(models.Model):
     pos_name_snapshot = fields.Char()
     start_local = fields.Char('Start (local)')
     end_local = fields.Char('End (local)')
-    cash_display = fields.Char('Opening / In / Out / Expected / Actual / Difference', compute='_display_cash')
+    display_opening_cash = fields.Char('Opening', compute='_display_cash')
+    display_cash_in_amount = fields.Char('In', compute='_display_cash')
+    display_cash_out_amount = fields.Char('Out', compute='_display_cash')
+    display_expected_closing_cash = fields.Char('Expected', compute='_display_cash')
+    display_actual_closing_cash = fields.Char('Actual', compute='_display_cash')
+    display_cash_difference = fields.Char('Difference', compute='_display_cash')
 
-    @api.depends('cash_status', 'cash_difference', 'currency_id')
+    @api.depends('cash_count_available', 'currency_id', 'opening_cash', 'cash_in_amount',
+                 'cash_out_amount', 'expected_closing_cash', 'actual_closing_cash', 'cash_difference')
     def _display_cash(self):
         for line in self:
-            line.cash_display = ' / '.join(line.currency_id.format(value) for value in (
-                line.opening_cash, line.cash_in_amount, line.cash_out_amount, line.expected_closing_cash,
-                line.actual_closing_cash, line.cash_difference)) if line.cash_count_available else '—'
+            for field in ('opening_cash', 'cash_in_amount', 'cash_out_amount', 'expected_closing_cash',
+                          'actual_closing_cash', 'cash_difference'):
+                line['display_' + field] = line.currency_id.format(line[field]) if line.cash_count_available else '—'
 
     session_start = fields.Datetime()
     session_stop = fields.Datetime()

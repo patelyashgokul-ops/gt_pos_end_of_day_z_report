@@ -239,6 +239,7 @@ class TestWorkflow(WorkflowCommon):
         label = r.payment_line_ids.payment_method_name_snapshot
         self.assertIn(label, before)
         self.assertIn('100.00', before)
+        self.open(100)
         self.refund(sale)
         self.cash_pm1.name = 'New method'
         self.store.name = 'New store'

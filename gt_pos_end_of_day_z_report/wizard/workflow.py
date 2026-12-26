@@ -9,10 +9,10 @@ class Generate(models.TransientModel):
 
     company_id = fields.Many2one('res.company', required=True, default=lambda s: s.env.company)
     store_id = fields.Many2one('gt.pos.z.store', check_company=True, required=True)
-    business_date = fields.Date(required=True, compute='_date', readonly=False, store=True, precompute=True)
-    timezone = fields.Char(related='store_id.timezone')
-    cutoff = fields.Float(related='store_id.cutoff_hours')
-    currency_id = fields.Many2one(related='store_id.currency_id')
+    business_date = fields.Date(required=True, compute='_date', compute_sudo=False, readonly=False, store=True, precompute=True)
+    timezone = fields.Char(compute_sudo=False, related='store_id.timezone')
+    cutoff = fields.Float(compute_sudo=False, related='store_id.cutoff_hours')
+    currency_id = fields.Many2one(compute_sudo=False, related='store_id.currency_id')
     local_period = fields.Char(compute='_period')
 
     @api.onchange('company_id')
@@ -46,6 +46,11 @@ class Review(models.TransientModel):
 
     report_id = fields.Many2one('gt.pos.z.report', required=True, ondelete='cascade')
     note = fields.Text(required=True)
+
+    @api.constrains('report_id')
+    def _check_scope(self):
+        for wizard in self:
+            wizard.report_id._authorize()
 
     def action_revision(self):
         self.ensure_one()
